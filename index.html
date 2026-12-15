@@ -82,11 +82,12 @@ function extract(text) {
   const cyr = "АВЕКМНОРСТХУ", lat = "ABEKMHOPCTXY";
   let t = "";
   for (const ch of text.toUpperCase()) { const i = cyr.indexOf(ch); t += i >= 0 ? lat[i] : ch; }
-  const rx = /(?:^|[^A-Z0-9])AF[\s\-–—_]*([A-Z0-9]{4})[\s\-–—_]*([A-Z0-9]{4})(?![A-Z0-9])/g;
+  // AF — документы организации, AN — уведомления заёмщикам (v1.8.62)
+  const rx = /(?:^|[^A-Z0-9])(AF|AN)[\s\-–—_]*([A-Z0-9]{4})[\s\-–—_]*([A-Z0-9]{4})(?![A-Z0-9])/g;
   let m;
   while ((m = rx.exec(t)) !== null) {
-    const body = (m[1] + m[2]).replace(/0/g,"O").replace(/1/g,"I").replace(/8/g,"B").replace(/9/g,"G");
-    if ([...body].every(c => A.includes(c))) return "AF-" + body.slice(0,4) + "-" + body.slice(4);
+    const body = (m[2] + m[3]).replace(/0/g,"O").replace(/1/g,"I").replace(/8/g,"B").replace(/9/g,"G");
+    if ([...body].every(c => A.includes(c))) return m[1] + "-" + body.slice(0,4) + "-" + body.slice(4);
   }
   return null;
 }
@@ -120,7 +121,7 @@ function row(k, v) { return v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : ""; }
 async function check(raw, scanned) {
   const code = extract(raw);
   if (!code) { show("bad", `<div class="verdict"><span class="mark">!</span>Код не распознан</div>
-      <div class="note">Код выглядит так: AF-XXXX-XXXX. Проверьте, что он введён полностью.</div>`); return; }
+      <div class="note">Код выглядит так: AF-XXXX-XXXX или AN-XXXX-XXXX. Проверьте, что он введён полностью.</div>`); return; }
   inp.value = code;
   show("wait", "Проверяем " + code + "…");
   try {
